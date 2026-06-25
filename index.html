@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>PROJET_INGENIEUR_2030</title>
+    <style>
+        :root { --f1-red: #e10600; --dark-bg: #0f0f13; --glass-bg: rgba(25, 25, 32, 0.9); --text-light: #ffffff; --accent-blue: #00d4ff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', monospace; }
+        body { background-color: var(--dark-bg); color: var(--text-light); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
+        .header { width: 100%; max-width: 800px; padding: 20px; background: var(--glass-bg); border: 2px solid var(--f1-red); display: flex; justify-content: space-between; align-items: center; }
+        .leaderboard { width: 100%; max-width: 800px; margin-top: 20px; }
+        .driver-row { background: var(--glass-bg); margin-bottom: 10px; padding: 15px; border-left: 5px solid var(--accent-blue); display: flex; align-items: center; justify-content: space-between; }
+        .admin-panel { display: none; width: 100%; max-width: 800px; padding: 20px; background: rgba(0,0,0,0.8); border: 2px dashed var(--accent-blue); margin-top: 30px; }
+        body.admin-mode .admin-panel { display: block; }
+        input { padding: 10px; background: #000; border: 1px solid #444; color: white; width: 100%; margin-bottom: 10px; }
+        .btn { background: var(--f1-red); color: white; border: none; padding: 10px; cursor: pointer; width: 100%; font-weight: bold; }
+        .admin-only { display: none; cursor: pointer; color: var(--f1-red); margin-left: 15px; }
+        body.admin-mode .admin-only { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div><h1>[PROJET_INGENIEUR_2030]</h1></div>
+        <div onclick="toggleAdmin()" style="cursor:pointer; font-size: 1.5rem;">🔒</div>
+    </div>
+
+    <div class="leaderboard" id="leaderboard">
+        <p style="text-align:center;">CONNEXION...</p>
+    </div>
+
+    <div class="admin-panel" id="adminPanel">
+        <h2>🔧 ADMIN_CONSOLE 🔧</h2>
+        <input type="text" id="driverName" placeholder="NOM DE L'ÉQUIPE">
+        <input type="text" id="driverPoints" placeholder="TEMPS (ex: 12.45)">
+        <button class="btn" onclick="addOrUpdateDriver()">PUSH_DATA 💾</button>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDFSpuepBbdfyauBpwdDGYGaWbzjVYC6ws",
+            authDomain: "f1-formula-1-df452.firebaseapp.com",
+            databaseURL: "https://f1-formula-1-df452-default-rtdb.firebaseio.com/",
+            projectId: "f1-formula-1-df452",
+            storageBucket: "f1-formula-1-df452.firebasestorage.app",
+            messagingSenderId: "647851613789",
+            appId: "1:647851613789:web:cbba5417a4a50e016e37b4"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        db.ref('teams').on('value', (snapshot) => {
+            const data = snapshot.val();
+            const board = document.getElementById('leaderboard');
+            board.innerHTML = '';
+            if (!data) { board.innerHTML = '<p style="text-align:center;">AUCUNE DONNÉE</p>'; return; }
+            
+            let drivers = Object.keys(data).map(id => ({ id, ...data[id] }));
+            drivers.sort((a, b) => parseFloat(a.points) - parseFloat(b.points));
+
+            drivers.forEach((d, i) => {
+                board.innerHTML += `
+                    <div class="driver-row">
+                        <div>🏎️ #${i+1} - ${d.name} : ${d.points} s</div>
+                        <div class="admin-only" onclick="deleteDriver('${d.id}')">❌</div>
+                    </div>`;
+            });
+        });
+
+        function toggleAdmin() { if (prompt("Auth Key:") === 'paddock') document.body.classList.toggle('admin-mode'); }
+        function addOrUpdateDriver() {
+            const name = document.getElementById('driverName').value;
+            const pts = document.getElementById('driverPoints').value;
+            if(name && pts) { 
+                db.ref('teams/' + Date.now()).set({ name: name, points: pts });
+                document.getElementById('driverName').value = '';
+                document.getElementById('driverPoints').value = '';
+            }
+        }
+        function deleteDriver(id) { db.ref('teams/' + id).remove(); }
+    </script>
+</body>
+</html>
